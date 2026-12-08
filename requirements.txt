@@ -1,5 +1,33 @@
+# pandas
+# numpy
+# scikit-learn
+# joblib
+# pytest
+# streamlit
+# plotly
+# matplotlib
+# sqlalchemy>=2.0.0
+# psycopg2-binary
+# bcrypt
+# requests
+# python-dotenv
+# alembic
+# streamlit-authenticator==0.3.2
+# streamlit-authenticator
+# sqlalchemy[postgresql]
+
+
 pandas
 numpy
 scikit-learn
 joblib
 pytest
+streamlit
+plotly
+matplotlib
+sqlalchemy>=2.0.0
+alembic
+psycopg2-binary
+bcrypt
+requests
+python-dotenv

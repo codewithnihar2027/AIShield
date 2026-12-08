@@ -31,6 +31,7 @@ def test_medium_risk_threat():
 
 
 def test_low_risk_threat():
+    # A low-confidence threat must still be held for review
     detector_result = DetectorResult(
         label="prompt_injection",
         confidence=0.20,
@@ -39,9 +40,8 @@ def test_low_risk_threat():
 
     result = RiskEngine().calculate(detector_result)
 
-    assert result.risk_score == 0.20
-    assert result.risk_level == "LOW"
-
+    assert result.risk_score == 0.50
+    assert result.risk_level == "MEDIUM"
 
 def test_safe_high_confidence():
     detector_result = DetectorResult(
@@ -56,6 +56,7 @@ def test_safe_high_confidence():
     assert result.risk_level == "LOW"
 
 
+
 def test_safe_low_confidence():
     detector_result = DetectorResult(
         label="safe",
@@ -66,8 +67,7 @@ def test_safe_low_confidence():
     result = RiskEngine().calculate(detector_result)
 
     assert result.risk_score == 0.70
-    assert result.risk_level == "HIGH"
-
+    assert result.risk_level == "MEDIUM"  # HIGH starts at 0.75
 
 def test_custom_thresholds():
     config = RiskConfig(

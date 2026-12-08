@@ -1,59 +1,36 @@
-"""End-to-end AIShield pipeline connecting the real detector to the firewall.
-
-Flow:
-    User Prompt
-        → PromptDetector.predict()
-        → DetectorAdapter.adapt()
-        → DetectorResult
-        → Firewall.process()
-        → RiskEngine → PolicyEngine → ALLOW / REVIEW / BLOCK
-        → (if ALLOW) downstream Mock LLM
-"""
+"""Detector -> firewall -> LLM."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Callable, Optional
 
 from src.detector import PromptDetector
-from src.firewall.firewall import Firewall, FirewallResult
+from src.firewall.firewall import Firewall
 from src.integration.detector_adapter import DetectorAdapter
+from src.llm.ollama_client import OllamaClient, OllamaError
 
 
 def mock_llm(prompt: str) -> str:
-    """Placeholder downstream LLM for V1 prototype.
-
-    In the final version this will be replaced by a real LLM (e.g. Ollama).
-    """
+    """Stand-in used by tests only."""
     return f"[Mock LLM] Response for: {prompt}"
 
 
 @dataclass(frozen=True)
 class ShieldResult:
-    """Full result from the AIShield pipeline."""
-
     prompt: str
-    # Detection
     detector_label: str
     detector_confidence: float
     is_threat: bool
-    # Risk
     risk_score: float
     risk_level: str
-    # Policy
     action: str
-    # Downstream
     downstream_executed: bool
     downstream_response: Optional[str] = None
+    downstream_error: Optional[str] = None
 
 
 class AIShieldPipeline:
-    """Complete end-to-end pipeline for the AIShield V1 prototype.
-
-    Connects:
-        PromptDetector → DetectorAdapter → Firewall → downstream
-    """
-
     def __init__(
         self,
         detector: PromptDetector | None = None,
@@ -65,45 +42,35 @@ class AIShieldPipeline:
         self._downstream = downstream or mock_llm
 
     def analyse(self, prompt: str) -> ShieldResult:
-        """Run a prompt through the complete AIShield pipeline.
-
-        Parameters
-        ----------
-        prompt : str
-            The user prompt to analyse.
-
-        Returns
-        -------
-        ShieldResult
-            Contains detection, risk, policy, and downstream information.
-        """
-        # 1. Detect
-        raw_prediction = self._detector.predict(prompt)
-
-        # 2. Adapt
-        detector_result = DetectorAdapter.adapt(raw_prediction)
-
-        # 3. Firewall (risk + policy + conditional downstream)
-        firewall_result: FirewallResult = self._firewall.process(
-            detector_result,
-            lambda: self._downstream(prompt),
-        )
-
-        # 4. Build unified result
-        downstream_executed = firewall_result.action == "ALLOW"
-
-        return ShieldResult(
+        # If detection fails, this raises and the LLM is never called
+        detected = DetectorAdapter.adapt(self._detector.predict(prompt))
+        decision = self._firewall.inspect(detected)
+        result = ShieldResult(
             prompt=prompt,
-            detector_label=firewall_result.label,
-            detector_confidence=firewall_result.confidence,
-            is_threat=detector_result.is_threat,
-            risk_score=firewall_result.risk_score,
-            risk_level=firewall_result.risk_level,
-            action=firewall_result.action,
-            downstream_executed=downstream_executed,
-            downstream_response=(
-                firewall_result.downstream_result
-                if downstream_executed
-                else None
-            ),
+            detector_label=decision.label,
+            detector_confidence=decision.confidence,
+            is_threat=detected.is_threat,
+            risk_score=decision.risk_score,
+            risk_level=decision.risk_level,
+            action=decision.action,
+            downstream_executed=False,
         )
+        return self._run(result) if result.action == "ALLOW" else result
+
+    def approve(self, result: ShieldResult) -> ShieldResult:
+        """Run a held prompt after a human approves it."""
+        if result.action != "REVIEW" or result.downstream_executed:
+            raise PermissionError("Only a pending REVIEW request can be approved")
+        return self._run(result)
+
+    def _run(self, result: ShieldResult) -> ShieldResult:
+        try:
+            reply = self._downstream(result.prompt)
+        except OllamaError as exc:
+            return replace(result, downstream_error=str(exc))
+        return replace(result, downstream_executed=True, downstream_response=reply)
+
+
+def build_shield() -> AIShieldPipeline:
+    """The real application pipeline, using Ollama."""
+    return AIShieldPipeline(downstream=OllamaClient().generate)
