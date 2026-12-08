@@ -5,8 +5,8 @@ from src.firewall.contracts import DetectorResult
 
 @dataclass(frozen=True)
 class RiskConfig:
-    medium_threshold: float = 0.40
-    high_threshold: float = 0.70
+    medium_threshold: float = 0.50
+    high_threshold: float = 0.75
 
     def __post_init__(self):
         if not 0.0 < self.medium_threshold < 1.0:
@@ -33,7 +33,7 @@ class RiskEngine:
 
     def calculate(self, detector_result: DetectorResult) -> RiskResult:
         if detector_result.is_threat:
-            risk_score = detector_result.confidence
+            risk_score = max(detector_result.confidence, self.config.medium_threshold)
         else:
             risk_score = 1.0 - detector_result.confidence
 

@@ -1,6 +1,9 @@
 __pycache__/
 *.py[cod]
 
+*.pyc
+
+
 .venv/
 venv/
 env/
@@ -19,3 +22,8 @@ Thumbs.db
 
 *.log
 *.tmp
+
+.pytest_cache/
+.github/modernize/
+results/*.log
+results/*.json

@@ -13,7 +13,7 @@ from sklearn.pipeline import Pipeline
 
 from .inference import DEFAULT_MODEL_PATH, LABELS
 
-DEFAULT_DATA_PATH = Path(__file__).parent / "data.csv"
+DEFAULT_DATA_PATH = Path(__file__).parent / "data_cleaned.csv"
 DEFAULT_EVALUATION_PATH = Path(__file__).parent / "evaluation_examples.csv"
 DEFAULT_REPORT_DIR = Path(__file__).parent / "reports"
 RANDOM_STATE = 42
