@@ -23,3 +23,16 @@ class OllamaClient:
             return response.json()["response"]
         except (requests.RequestException, ValueError, KeyError) as exc:
             raise OllamaError(f"Ollama request failed: {exc}") from exc
+
+    def chat(self, messages: list[dict]) -> str:
+        """Multi-turn conversation: messages = [{"role": ..., "content": ...}]."""
+        try:
+            response = requests.post(
+                f"{self.base_url}/api/chat",
+                json={"model": self.model, "messages": messages, "stream": False},
+                timeout=120,
+            )
+            response.raise_for_status()
+            return response.json()["message"]["content"]
+        except (requests.RequestException, ValueError, KeyError) as exc:
+            raise OllamaError(f"Ollama request failed: {exc}") from exc
