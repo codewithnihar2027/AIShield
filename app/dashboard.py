@@ -17,6 +17,7 @@ from src.utils.logging_config import setup_logging, get_logger
 from app.customer_support import CustomerSupportAgent
 from app.auth_page import require_login, logout
 from app.support_page import render as render_support_chat
+from app.document_page import render as render_document_page
 
 # --- Configuration & Setup ---
 st.set_page_config(
@@ -77,7 +78,7 @@ st.sidebar.button("Logout", on_click=logout)
 st.sidebar.markdown("---")
 page = st.sidebar.radio(
     "Navigation",
-    ["🏠 Home", "🔍 Prompt Scanner", "🎧 Support Demo", "💬 Support Chat", "📊 Analytics", "⚙️ Settings"]
+    ["🏠 Home", "🔍 Prompt Scanner", "🎧 Support Demo", "💬 Support Chat", "📄 Document Q&A", "📊 Analytics", "⚙️ Settings"]
 )
 
 # --- Page: Home ---
@@ -266,6 +267,10 @@ elif page == "🎧 Support Demo":
 # --- Page: Support Chat ---
 elif page == "💬 Support Chat":
     render_support_chat(st.session_state.history, st.session_state.gate)
+
+# --- Page: Document Q&A ---
+elif page == "📄 Document Q&A":
+    render_document_page(st.session_state.history, st.session_state.gate)
 
 # --- Page: Analytics ---
 elif page == "📊 Analytics":

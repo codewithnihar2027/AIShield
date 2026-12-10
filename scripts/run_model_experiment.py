@@ -78,7 +78,7 @@ def normalise(text):
 
 def load_data():
     frames = [pd.read_csv(DETECTOR_DIR / name)[["text", "label"]]
-              for name in ("data_cleaned.csv", "support_prompts.csv")]
+              for name in ("data_cleaned.csv", "support_prompts.csv", "document_prompts.csv")]
     data = pd.concat(frames, ignore_index=True)
     data["key"] = data["text"].map(normalise)
     before = len(data)
